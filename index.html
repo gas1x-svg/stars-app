@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stars</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<style>
+:root{--bg:#101318;--panel:#1b2029;--tx:#f4f1ea;--mut:#8f98a8;--gold:#f5b700}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif;padding:max(24px,env(safe-area-inset-top)) 18px 28px}
+h1{font-size:15px;font-weight:500;color:var(--mut);margin:12px 0 0;text-align:center}
+.bal{font-size:64px;font-weight:800;text-align:center;margin:4px 0 0;letter-spacing:-1px}
+.bal small{font-size:28px;color:var(--gold)}
+.bar{height:12px;background:var(--panel);border-radius:6px;margin:22px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .5s}
+#info{color:var(--mut);font-size:14px;text-align:center}
+button{display:block;width:100%;border:0;border-radius:16px;padding:17px;font:600 17px system-ui;margin-top:14px;color:var(--tx);background:var(--panel)}
+#watch{background:var(--gold);color:#1a1300;margin-top:28px}
+button:disabled{opacity:.35}
+#msg{min-height:24px;margin-top:16px;text-align:center;color:var(--mut)}
+</style></head><body>
+<h1>Твій баланс</h1>
+<div class="bal"><span id="bal">0.000</span> <small>⭐</small></div>
+<div class="bar"><i id="bar"></i></div>
+<div id="info">Завантаження…</div>
+<button id="watch">Дивитись рекламу</button>
+<button id="out" disabled>Вивести подарунком</button>
+<div id="msg"></div>
+<script>
+const tg=Telegram.WebApp;tg.ready();tg.expand();
+const $=id=>document.getElementById(id), say=t=>$("msg").textContent=t;
+const api=(p,b={})=>fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({init:tg.initData,...b})}).then(r=>r.json());
+let ad;try{ad=Adsgram.init({blockId:"__BLOCK_ID__"})}catch(e){}
+async function load(){
+  const d=await api("/api/me"); if(d.error)return say(d.error);
+  $("bal").textContent=d.bal.toFixed(3);
+  $("bar").style.width=Math.min(100,d.bal/d.min*100)+"%";
+  $("info").textContent=`Реклам сьогодні: ${d.ads}/${d.limit} · +${d.per_ad.toFixed(3)} ⭐ за перегляд`;
+  $("out").disabled=d.bal<d.min; $("out").textContent=`Вивести подарунком (від ${d.min} ⭐)`;
+  $("watch").disabled=d.ads>=d.limit;
+}
+$("watch").onclick=async()=>{
+  if(!ad)return say("Реклама не підключена");
+  try{await ad.show();say("Зараховуємо…");setTimeout(()=>{load();say("")},2500)}
+  catch(e){say("Зараз немає реклами, спробуй пізніше")}
+};
+$("out").onclick=async()=>{
+  $("out").disabled=true;
+  const d=await api("/api/withdraw");
+  say(d.error||`Подарунок на ${d.stars} ⭐ надіслано в чат з ботом`); load();
+};
+load();
+</script></body></html>
